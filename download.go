@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -40,10 +41,22 @@ func decodeTCIA(path string) []*FileInfo {
 				continue
 			}
 
+			if resp.StatusCode != http.StatusOK {
+				content, _ := io.ReadAll(resp.Body)
+				_ = resp.Body.Close()
+				logger.Errorf("failed to fetch series %s: %s: %s", line, resp.Status, strings.TrimSpace(string(content)))
+				continue
+			}
+
 			content, err := io.ReadAll(resp.Body)
 			_ = resp.Body.Close()
 			if err != nil {
 				logger.Errorf("failed to read response data: %v", err)
+				continue
+			}
+
+			if len(bytes.TrimSpace(content)) == 0 {
+				logger.Errorf("received empty response body for series %s", line)
 				continue
 			}
 
